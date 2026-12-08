@@ -3,7 +3,7 @@ name: timecockpit-reporting
 description: Answers analytical questions about time cockpit data with the read-only MCP tools — hours per project, customer, user or period, budget versus actual, utilization, missing bookings and absence overviews — using named lists where the tenant has them and aggregating TCQL queries otherwise. Use when the user asks how many hours, how much was booked or billed, who is over or under budget, what is still missing, or asks for a summary, breakdown, totals or an export of time data. Not for creating or changing records (see timecockpit-record-management).
 compatibility: Requires an AI client connected to a time cockpit MCP server (remote or local host). Named-list tools depend on an optional server capability and may be absent. Tool names may carry a client prefix.
 metadata:
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Time Cockpit Reporting
