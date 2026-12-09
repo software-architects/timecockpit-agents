@@ -154,7 +154,7 @@ Where V.APP_BeginTime < @ToDate And V.APP_EndTime >= @FromDate
 Select New With {
   .User     = V.APP_UserDetail.APP_Fullname,
   .Approved = V.APP_IsApproved,
-  .Records  = Count(V.APP_VacationUuid) }
+  .Records  = Count() }
 ```
 
 Day counting is not a row count: records span ranges and may be partial days

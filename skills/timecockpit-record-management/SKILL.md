@@ -3,7 +3,7 @@ name: timecockpit-record-management
 description: Creates, updates and deletes time cockpit records through the MCP tools create_object, update_object and delete_object, including the mandatory describe_entity discovery step, the confirmed=true handshake and a verification re-read. Use when the user asks to add, change, correct, close, archive or delete a project, customer, task, user, absence, timesheet or any tenant-defined record, or when a mutation was rejected as invalid, read-only or unconfirmed. Not for building analytical reports (see timecockpit-reporting).
 compatibility: Requires an AI client connected to a time cockpit MCP server (remote or local host) whose session is not in ReadOnly access or OwnData scope. Tool names may carry a client prefix.
 metadata:
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Time Cockpit Record Management
@@ -74,24 +74,26 @@ Rules:
 
 ## 4. The confirmation handshake
 
-Generic mutations are confirmation-gated by deployment policy. The first call returns
+Generic mutations are confirmation-gated by deployment policy, but an operator can switch the gate
+off, and the first call then writes at once. So the user's approval comes **before the first
+call** — the handshake is the user's control, not the server's:
 
-```json
-{ "status": "confirmation_required", "entity": "APP_Project",
-  "id": "...", "message": "Confirm the generic update operation, ..." }
-```
-
-and **nothing has happened yet**. Then:
-
-1. Read the record back (`execute_tcql_query`, or `get_timesheets` for timesheets) so you can name
-   its `displayValue` — the confirmation payload does not include it.
+1. Read the record (`execute_tcql_query`, or `get_timesheets` for timesheets) so you can name its
+   `displayValue` — the confirmation payload does not include it.
 2. Restate to the user in plain language: entity, UUID, the record's display value, and each field
    with its old and new value. For a create, restate every property you are about to set.
 3. Wait for the user's explicit yes. A previous yes never covers a new record.
-4. Re-invoke the *same* tool with identical arguments plus `confirmed: true`.
+4. Call the tool without `confirmed`. A gated deployment answers
 
-Some sandbox deployments run with confirmation disabled, so a mutation can succeed on the first
-call. Ask the user anyway — the handshake is the user's control, not the server's.
+   ```json
+   { "status": "confirmation_required", "entity": "APP_Project",
+     "id": "...", "message": "Confirm the generic update operation, ..." }
+   ```
+
+   and **nothing has happened yet**.
+5. Re-invoke the *same* tool with identical arguments plus `confirmed: true`. When step 4 already
+   returned `completed`, confirmation is disabled on this deployment: the write is done, do not
+   call again.
 
 ## 5. Deletes
 
@@ -130,7 +132,8 @@ expect.
 
 ```
 describe_entity('APP_Project')
-execute_tcql_query("From C In APP_Customer Where C.APP_Code = @Code Select Top(1) New With { C.APP_CustomerUuid, C.APP_CompanyName }", { "@Code": "ACME" })
+execute_tcql_query("From C In APP_Customer Where C.APP_Code = @Code Select Top(5) New With { C.APP_CustomerUuid, C.APP_CompanyName }", { "@Code": "ACME" })
+   -> one row: use its UUID; several rows: let the user choose, never take the first
 create_object('APP_Project', { ... })                 -> status: confirmation_required
 create_object('APP_Project', { ... }, confirmed=true) -> status: completed, id: ...
 execute_tcql_query("From P In APP_Project Where P.APP_ProjectUuid = @Id Select Top(1) P", { "@Id": "..." })

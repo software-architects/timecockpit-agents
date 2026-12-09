@@ -3,7 +3,7 @@ name: timecockpit-model-discovery
 description: Explores a time cockpit tenant's customized data model over MCP with get_entities, describe_entity, get_environment and the local data model resources, and turns the result into technical names that actually exist. Use when a user asks which fields an entity has, how customers, projects, tasks and timesheets are related, what a tenant administrator customized, or before writing TCQL, a field projection, a list parameter, or any create, update or delete call.
 compatibility: Any agent connected to a time cockpit MCP server (remote HTTP host or local stdio host). The timecockpit:// resources and the get_resource fallback exist on the local host only.
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # time cockpit Model Discovery
@@ -158,7 +158,7 @@ form it opens for editing. Shipped artifacts follow patterns like `APP_DefaultTi
 
 The index omits property names and source text by design; expand through `describe_entity` or
 the detail resources. Clients that cannot read MCP resources natively pass the same URI to
-`get_resource`. The remote host has no resources — use the discovery tools there.
+`get_resource`. The remote host has no model resources — use the discovery tools there.
 
 ## 7. Recipes
 

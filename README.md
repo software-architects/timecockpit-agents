@@ -110,6 +110,12 @@ one from its description; you can also name one explicitly ("use the timecockpit
 | `timecockpit-list-deeplinks` | Build links that open a time cockpit web list with its filters pre-filled, for example from a report row to the bookings behind it. |
 | `timecockpit-documentation-lookup` | Look up the official product documentation (docs.timecockpit.com) through Context7 (`/websites/timecockpit`) or its `llms.txt` index, instead of answering product questions from memory. |
 
+The time cockpit MCP server, remote and local, also delivers these skills itself through the MCP
+skills extension (`skill://<skill>/SKILL.md`). A client that supports the extension, such as Claude
+Code v2.1.331 or later, gets them with the connection as `<server name>:<skill>`; installing this
+package is then only needed for the agents and the MCP server entry. The server ships the skills
+of the release it was built from, so a change here reaches it with the next server release.
+
 The administrative scripting skill `time-cockpit-local-mcp` (IronPython migrations and model
 introspection through the local host, Windows only) and the internal customization, documentation and
 content skills live in the team-internal `software-architects/tc-agents-internal` package.
