@@ -1,9 +1,9 @@
 ---
 name: timecockpit-model-discovery
-description: Explores a time cockpit tenant's customized data model over MCP with get_entities, describe_entity, get_environment and the local data model resources, and turns the result into technical names that actually exist. Use when a user asks which fields an entity has, how customers, projects, tasks and timesheets are related, what a tenant administrator customized, or before writing TCQL, a field projection, a list parameter, or any create, update or delete call.
+description: Explores a time cockpit tenant's customized data model over MCP with get_entities, describe_entity, get_forms, describe_form, get_environment and the local data model resources, and turns the result into technical names that actually exist. Use when a user asks which fields an entity has, how customers, projects, tasks and timesheets are related, what a form shows or why a field on it is read-only, what a tenant administrator customized, or before writing TCQL, a field projection, a list parameter, or any create, update or delete call.
 compatibility: Any agent connected to a time cockpit MCP server (remote HTTP host or local stdio host). The timecockpit:// resources and the get_resource fallback exist on the local host only.
 metadata:
-  version: "1.6"
+  version: "1.7"
 ---
 
 # time cockpit Model Discovery
@@ -136,17 +136,60 @@ picking among the candidates — it is reported only if the caller may actually 
 when the model names no default, and it can also be absent on the remote host when the tenant's
 metadata does not carry it, so treat a missing value as "no default known", never as an error.
 
-Forms and the rest of the lists are separate model artifacts: `get_lists` reports named lists with
+Forms and the rest of the lists are separate model artifacts. `get_lists` reports named lists with
 the `targetEntity` they read — that is how to find the saved views belonging to an entity (see
-`timecockpit-lists-and-actions`) — and on the local host a list's detail resource also names the
-form it opens for editing. Shipped artifacts follow patterns like `APP_DefaultTimesheetList` and
-`APP_TimesheetForm`, but confirm any such name through `get_lists` before using it.
+`timecockpit-lists-and-actions`), and on the local host a list's detail resource also names the
+form it opens for editing. Shipped artifacts follow patterns like `APP_DefaultTimesheetList`
+and `APP_TimesheetForm`, but confirm any such name through `get_lists` or `get_forms` before using
+it.
+
+### Forms: get_forms and describe_form
+
+A **form** is the view that shows and edits one record. Its definition answers what
+`describe_entity` cannot: which members the application actually presents, how they are grouped,
+when a field is read-only or hidden, and which lists appear as tabs of related records. Use it when
+a user asks "what is on the project form", "why can I not edit this field" or "where do I see the
+tasks of a project", and before proposing a change to a form.
+
+- `get_forms { "filter": "project" }` lists forms with `name`, `friendlyName` and `targetEntity`.
+  The filter is a case-insensitive substring on the technical and the friendly name, applied before
+  the row limit; `truncated: true` means more forms matched than fit, so narrow the filter. To find
+  the forms of an entity, filter by its name without the prefix and compare `targetEntity`.
+- `describe_form { "formName": "APP_ProjectForm" }` returns the definition as `tabs` → `sections`
+  → `fields`. Nothing is executed and no record is loaded, on either host.
+
+Reading the result:
+
+- A field's `kind` is the cell type of the definition (`BoundCell`, `TextCell`, `RelationCell`,
+  `BackReferenceCell`, ...). `content` is its binding expression: `=Current.APP_Code` shows the
+  member `APP_Code` of the record, a longer path such as `=Current.APP_Project.APP_Customer` follows
+  relations. Look the member up with `describe_entity` on `targetEntity` for its type.
+- `attributes` holds every other setting the author wrote, under the definition's own names — for
+  example `IsReadOnly`, `IsVisible`, `IsEnabled` and `DefaultValue` expressions, or the `List` a
+  relation cell picks from. A value that starts with `=` is an expression in the time cockpit
+  expression language; it is returned as written, not evaluated, so say "read-only when …" rather
+  than claiming the current state of a record.
+- A tab of `kind` `BackReferenceTab` shows the records that reference this one: `backReference`
+  names the relation and `list` the named list that renders them. Pass that list name to
+  `describe_list` or `execute_list` (see `timecockpit-lists-and-actions`).
+- `header` values are usually expressions too (`=:FriendlyName('APP_Project')`,
+  `=:Translate('…')`); they resolve to a caption in the user's language only inside the application.
+- Layout columns are not reported: a section lists its fields in definition order.
+- `truncated: true` means the definition did not fit the response limit; `warnings` says whether
+  only the `attributes` or also fields at the end were left out. Do not present a truncated form as
+  complete. A warning that elements referencing system members were left out is by design.
+
+A form on an entity that is hidden from MCP is neither listed nor describable, and
+`describe_form` answers an unknown name, a hidden form and the name of a list with the same
+"not found" message. Do not retry with spelling variants; use `get_forms`.
 
 ## 6. Local host only: model resources
 
 - `timecockpit://datamodel` — compact index of every visible entity with property, relation and
   trigger and validation rule counts (enabled and disabled each), plus visible list and action names. The fastest
   whole-model overview.
+- `timecockpit://datamodel/forms/{formName}` — the same form definition `describe_form` returns.
+  The index does not list forms; find their names with `get_forms`.
 - `timecockpit://datamodel/lists/{listName}` and `.../actions/{actionName}` — full definitions,
   including query or script source. Action definitions are read-only model metadata here: model
   actions cannot be run over MCP on either host; the user runs them in the time cockpit UI.
@@ -205,8 +248,8 @@ Discovered names go straight into `timecockpit-tcql` (queries and filters),
   both hosts.)
 - `get_entities` may report `truncated: true` when the response bound was reached; narrow with
   `nameContains` instead of assuming the model is that small.
-- Optional tools (`get_lists`, `describe_list`, `execute_list`) may be absent for a deployment,
-  tenant or session. Absence is a configuration fact, not an error.
+- Optional tools (`get_lists`, `describe_list`, `execute_list`, `get_forms`, `describe_form`) may be
+  absent for a deployment, tenant or session. Absence is a configuration fact, not an error.
 - Never invent a property to make an answer fit. Report what the model does contain, and offer
   the closest discovered alternative.
 - For what a shipped `APP_` entity, property or list is meant to do, look it up in the product
