@@ -153,8 +153,10 @@ tasks of a project", and before proposing a change to a form.
 
 - `get_forms { "filter": "project" }` lists forms with `name`, `friendlyName` and `targetEntity`.
   The filter is a case-insensitive substring on the technical and the friendly name, applied before
-  the row limit; `truncated: true` means more forms matched than fit, so narrow the filter. To find
-  the forms of an entity, filter by its name without the prefix and compare `targetEntity`.
+  the row limit; `truncated: true` means more forms matched than fit, so narrow the filter. The
+  filter does not look at `targetEntity`: a form such as `USR_QuickEdit` for `APP_Project` does not
+  match `project`. To find all forms of an entity, call `get_forms` without a filter and select by
+  `targetEntity`; a name filter is only a shortcut and never proves that an entity has no other form.
 - `describe_form { "formName": "APP_ProjectForm" }` returns the definition as `tabs` → `sections`
   → `fields`. Nothing is executed and no record is loaded, on either host.
 - A form that declares queries lists them under `queries`: `name`, the TCQL source in `query` and
