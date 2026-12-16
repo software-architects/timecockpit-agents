@@ -180,9 +180,10 @@ Reading the result:
 - `header` values are usually expressions too (`=:FriendlyName('APP_Project')`,
   `=:Translate('…')`); they resolve to a caption in the user's language only inside the application.
 - Layout columns are not reported: a section lists its fields in definition order.
-- `truncated: true` means the definition did not fit the response limit; `warnings` says whether
-  only the `attributes` or also fields at the end were left out. Do not present a truncated form as
-  complete. A warning that elements referencing system members were left out is by design.
+- `truncated: true` means the definition did not fit the response limit; `warnings` says what was
+  left out, in this order: the `attributes`, fields at the end, the `queries`, and finally all
+  `tabs`. Do not present a truncated form as complete, and do not read an empty `tabs` or a missing
+  `queries` next to such a warning as "the form has none". A warning that elements referencing system members were left out is by design.
 
 A form on an entity that is hidden from MCP is neither listed nor describable, and
 `describe_form` answers an unknown name, a hidden form and the name of a list with the same
