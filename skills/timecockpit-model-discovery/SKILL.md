@@ -157,6 +157,9 @@ tasks of a project", and before proposing a change to a form.
   the forms of an entity, filter by its name without the prefix and compare `targetEntity`.
 - `describe_form { "formName": "APP_ProjectForm" }` returns the definition as `tabs` → `sections`
   → `fields`. Nothing is executed and no record is loaded, on either host.
+- A form that declares queries lists them under `queries`: `name`, the TCQL source in `query` and
+  its `parameters` (`name`, `value` expression). A field bound to `=Query.<Name>.<Column>` shows a
+  result column of that query.
 
 Reading the result:
 
